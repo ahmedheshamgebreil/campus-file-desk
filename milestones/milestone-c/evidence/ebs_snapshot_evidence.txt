@@ -1,0 +1,30 @@
+# EBS snapshot and restore operational evidence — authorized AWS Learner Lab console
+Date observed: 2026-12-18
+Region: us-east-1
+Account: 816832106194
+
+Source volume:
+- Name: campus-file-desk-data
+- Volume ID: vol-004ba1d0d7274eafb
+- Type: gp3
+- Size: 8 GiB
+- Availability Zone: us-east-1a (use1-az2)
+- Attached to: i-032dd89cffb60c810 as /dev/sdf
+
+Snapshot evidence:
+- Snapshot ID: snap-057192d996b1b5595
+- Description: campusdesk-milestone-c-data-20261217
+- Source volume: vol-004ba1d0d7274eafb
+- Volume size: 8 GiB
+- Full snapshot size: 118.5 MiB
+- Snapshot status: Completed
+- Progress: 100%
+- Started: Thu Dec 17 2026 17:58:55 GMT+0200
+- Encryption: Not encrypted
+
+Restore evidence:
+- Created temporary volume from the completed snapshot: vol-08927cdc454c01e69.
+- Type: gp3, size: 8 GiB, Availability Zone: use1-az2 (us-east-1a).
+- Volume state: Available; status check: Okay; source snapshot: snap-057192d996b1b5595.
+- The temporary restored volume was deleted successfully after verification.
+- Final EC2 Volumes page showed only the original data and root volumes; the temporary restore volume was absent.

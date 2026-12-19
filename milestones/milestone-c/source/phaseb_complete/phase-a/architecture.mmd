@@ -1,0 +1,17 @@
+flowchart LR
+  U[Student or lab staff] -->|HTTP approved port| SG[Restricted security group]
+  IGW[Internet Gateway] --> PUBRT[Public route table
+0.0.0.0/0 -> IGW]
+  PUBRT --> PUB[Public subnet
+10.20.1.0/24]
+  PUB --> EC2[Linux EC2
+Docker Compose]
+  EC2 --> APP[FastAPI app
+non-root :8000]
+  APP -->|private Compose network| DB[PostgreSQL
+no host port]
+  DB --> EBS[EBS data volume]
+  APP -->|LabRole, no keys| S3[S3 private versioned bucket]
+  VPC[VPC 10.20.0.0/16] --- PUB
+  VPC --- PRIV[Private subnet 10.20.2.0/24
+no IGW route]

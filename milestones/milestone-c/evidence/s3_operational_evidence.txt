@@ -1,0 +1,24 @@
+# S3 operational evidence — authorized AWS Learner Lab console
+Date observed: 2026-12-18
+Region: us-east-1
+Account: 816832106194
+
+Bucket name: campus-file-desk-816832106194-20261217
+Bucket ARN: arn:aws:s3:::campus-file-desk-816832106194-20261217
+
+Verified in AWS Console and CloudShell:
+- Bucket creation succeeded.
+- Bucket Versioning: Enabled (shown on the upload workflow and bucket Properties).
+- Default encryption: SSE-S3.
+- Object Ownership: Bucket owner enforced.
+- No public access was intentionally granted; the bucket was configured as a private lab bucket.
+
+Operational upload evidence:
+- CloudShell was authenticated as the AWS Learner Lab identity in us-east-1.
+- First upload succeeded: `s3://campus-file-desk-816832106194-20261217/evidence/demo.txt`.
+- The same key was uploaded a second time after changing the file content to `Campus File Desk S3 evidence version 2`.
+- `aws s3api list-object-versions --bucket campus-file-desk-816832106194-20261217 --prefix evidence/demo.txt --region us-east-1` returned a `Versions` array containing two distinct versions.
+- Newest/current version observed: VersionId `r0bZA4obStKvMqW780baM06xwjdS0Sdf`, size 39 bytes, ETag `dd5e0c27e44c8af3d11adeb81425fb06`, LastModified `2026-12-18T12:47:37+00:00`, `IsLatest=true`.
+- Previous version observed: VersionId `9534bf77083eb94cfa459661d55fe91c`, with a different ETag and a separate version entry.
+
+Result: S3 object upload and multiple-version demonstration completed with actual CloudShell output.
