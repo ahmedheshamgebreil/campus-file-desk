@@ -1,0 +1,24 @@
+
+
+## 2026-12-17 Successful live deployment and application verification
+
+After correcting the EBS device mapping from `/dev/xvdf` to `/dev/nvme1n1`, the actual deployment succeeded:
+
+- `/mnt/campusdesk-data` is mounted from `/dev/nvme1n1` with XFS.
+- `curl http://127.0.0.1:8000/health` returned HTTP 200 and `{"status":"ok","service":"campusdesk"}`.
+- Public HTTP root at `http://54.87.134.137:8000/` returned HTTP 200 and the Campus File Desk UI.
+- Live POST create returned request ID `31c68388-f1aa-462b-bf42-da1a4c30bc66`.
+- Live GET retrieve returned the created request.
+- Live PATCH status update returned `status: in_progress`.
+- The first attachment attempt returned HTTP 500 because the EBS uploads directory required ownership for the non-root `app` user.
+- After assigning the EBS uploads directory to the container `app` user, the live attachment request returned HTTP 201 with attachment ID `26b098f9-2ed0-427a-9bd2-8651d24b441b`, filename `campusdesk-attachment.txt`, and `storage_mode: local`.
+- `docker compose ps` showed both `campus-file-desk-app-1` and `campus-file-desk-db-1` Up and healthy; only app port 8000 is published, while PostgreSQL shows `5432/tcp` without a host binding.
+
+
+## 2026-12-17 verified S3 console evidence
+
+The authorized Learner Lab AWS Console showed bucket `campus-file-desk-816832106194-20261217` with ARN `arn:aws:s3:::campus-file-desk-816832106194-20261217`. Creation succeeded. Versioning was enabled through the bucket Properties workflow and later shown as `Bucket Versioning: Enabled` in the upload workflow. Default encryption was SSE-S3 and object ownership was bucket-owner enforced. The object upload/version-list demonstration was not completed because the console file-picker interaction did not expose a usable input.
+
+## 2026-12-17 verified EBS snapshot submission
+
+The EC2 data volume `vol-004ba1d0d7274eafb` (`campus-file-desk-data`, gp3, 8 GiB, `us-east-1a`, attached as `/dev/sdf` to `i-032dd89cffb60c810`) was selected in the authorized Console. Create snapshot was submitted with description `campusdesk-milestone-c-data-20261217`; AWS confirmed creation of `snap-057192d996b1b5595`. The session expired before the snapshot table could be refreshed for completion metadata, and no restore volume was created.

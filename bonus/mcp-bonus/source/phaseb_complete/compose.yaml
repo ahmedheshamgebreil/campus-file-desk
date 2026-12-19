@@ -1,0 +1,89 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campusdesk}
+      POSTGRES_USER: ${POSTGRES_USER:-campusdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ${APP_DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://campusdesk:${POSTGRES_PASSWORD}@db:5432/campusdesk}
+      STORAGE_MODE: ${STORAGE_MODE:-local}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_PREFIX: ${S3_PREFIX:-campusdesk/}
+      PRESIGN_TTL_SECONDS: ${PRESIGN_TTL_SECONDS:-300}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      MCP_URL: http://mcp:8001/mcp
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-llama-3.3-70b-versatile}
+      AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-6}
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - ${APP_DATA_DIR:-./data}/uploads:/data/uploads
+    networks:
+      - backend
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ---- Bonus: MCP server (internal only: no published port) ----
+  mcp:
+    build:
+      context: ./mcp_server
+    environment:
+      APP_API_URL: http://app:8000
+      MCP_TOKENS: ${MCP_TOKENS:?Set MCP_TOKENS in .env (token|role|email|name, comma separated)}
+      MCP_ALLOWED_HOSTS: ${MCP_DOMAIN:-localhost},mcp:8001,127.0.0.1:8001,localhost:8001
+    networks:
+      - backend
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ---- Bonus: HTTPS reverse proxy (automatic Let's Encrypt certificate) ----
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      MCP_DOMAIN: ${MCP_DOMAIN:?Set MCP_DOMAIN in .env, e.g. 54-1-2-3.sslip.io}
+    ports:
+      - "80:80"      # ACME HTTP challenge + redirect to HTTPS
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    networks:
+      - backend
+    depends_on:
+      - mcp
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+
+networks:
+  backend:
+    driver: bridge

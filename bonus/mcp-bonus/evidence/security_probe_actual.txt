@@ -1,0 +1,23 @@
+# Security and access observations — measured evidence
+Date observed: 2026-12-18
+
+Measured application observations from the authorized EC2 deployment:
+- http://127.0.0.1:8000/health returned HTTP 200 with {"status":"ok","service":"campusdesk"}.
+- http://54.87.134.137:8000/ returned HTTP 200 and served the Campus File Desk UI.
+- docker compose ps showed the app and PostgreSQL services Up and healthy.
+- PostgreSQL appeared as 5432/tcp inside Compose with no host port binding.
+
+AWS Console Security Group review:
+- Security group: `sg-0bf3b513046b9a204` (`campus-file-desk-sg`).
+- VPC: `vpc-06acc527a52d88f8d`.
+- Console showed `1 Permission entry` for inbound rules and the group description states: `public web access on TCP 8000; restricted administration; no PostgreSQL ingress.`
+- The Console page did not show any configured PostgreSQL ingress in the visible security-group summary.
+
+External probe qualification:
+- A raw socket `connect_ex` from the sandbox returned 0 for ports 22 and 5432.
+- A control test also returned 0 for an unlikely unused port 65000. Subsequent reads timed out for ports 22, 5432 and 65000, with no SSH banner or PostgreSQL response.
+- Therefore the sandbox network path appears to intercept TCP connections and accept them independently of the target port. These raw `connect_ex=0` results are not valid evidence that AWS allowed SSH or PostgreSQL ingress.
+
+Conclusion:
+- The AWS Security Group summary supports the intended restriction: only one inbound permission entry is present, for the public application path, and no PostgreSQL ingress is shown.
+- A trustworthy external blocked-port result still requires a probe from an independent host/network without this TCP interception behavior. Do not claim the blocked-port test as completed from the sandbox socket results alone.

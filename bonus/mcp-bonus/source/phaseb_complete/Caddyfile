@@ -1,0 +1,15 @@
+# Only the MCP endpoint is exposed over HTTPS (443). The app (8000) and PostgreSQL are NOT proxied.
+{$MCP_DOMAIN} {
+	encode zstd gzip
+	handle /mcp* {
+		reverse_proxy mcp:8001 {
+			flush_interval -1
+		}
+	}
+	handle /healthz {
+		reverse_proxy mcp:8001
+	}
+	handle {
+		respond "not found" 404
+	}
+}

@@ -1,0 +1,11 @@
+# D4 - Public or private placement, and what does the private subnet add without a NAT Gateway?
+
+| Field | Content |
+|---|---|
+| **Decision question** | Where should the Compose stack and database run in the custom VPC? |
+| **Alternatives** | **A. Single EC2 in the public subnet** with the DB container unpublished (chosen core design). **B. Second EC2 for the DB in the private subnet** (no public IP) - bonus option. **C. Everything in the private subnet.** |
+| **Criteria** | reachability for the demo, attack surface, ability to pull images/packages, routing, cost |
+| **Sources** | Assignment brief R2 (reference architecture); AWS, *VPC route tables / internet gateways* https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Route_Tables.html |
+| **Evidence** | **[measured]** AWS Console: security group `campus-file-desk-sg` has one inbound entry (TCP 8000) and no 5432 rule (`evidence/security_probe_actual.txt`). **[measured]** route tables (public has `0.0.0.0/0 -> igw`; private has no IGW route; no NAT): ⟦FILL: NET-3/NET-6 from evidence/cli_evidence_*.txt⟧. **[measured]** external probe of 5432/22 and a valid control port: ⟦FILL: evidence/security_probe_external_*.txt⟧. **[estimated]** a NAT Gateway costs hourly plus per-GB processing - avoided. **[opinion]** B improves isolation but adds a second instance, an AMI/S3-endpoint bootstrap and cost. |
+| **Choice and justification** | **A.** The public subnet is the only place from which the instance can pull Docker images and packages and serve the demo. The database has two independent barriers (no host-port publication and no security-group rule), so it is not reachable from the Internet. The private subnet (`10.20.2.0/24`) is created with **no IGW route and no NAT**; without a NAT it provides *routing isolation only*: it is the reserved placement for internal-tier resources, and anything placed there cannot reach or be reached from the Internet - it also cannot download packages, which is why it does not host the Compose stack (option C is not feasible). |
+| **Limitations** | The app endpoint is public over plain HTTP on port 8000 (no TLS in the MVP). Choose B (plus S3 gateway endpoint for image delivery) when isolation outweighs cost and complexity, or add an ALB/TLS for production. |

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="1000" height="620" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#444"/></marker></defs>
+<rect width="1000" height="620" fill="#fff"/>
+<text x="500" y="28" text-anchor="middle" font-size="19" font-weight="bold" fill="#0b3d6e">Campus File Desk - AI Agent and MCP Bonus Architecture</text>
+
+<rect x="20" y="70" width="170" height="70" rx="8" fill="#f3f4f6" stroke="#666"/><text x="105" y="98" text-anchor="middle" font-size="13" font-weight="bold">Claude</text><text x="105" y="116" text-anchor="middle" font-size="11">custom connector</text><text x="105" y="130" text-anchor="middle" font-size="10" fill="#555">Authorization: Bearer</text>
+<rect x="20" y="160" width="170" height="70" rx="8" fill="#f3f4f6" stroke="#666"/><text x="105" y="188" text-anchor="middle" font-size="13" font-weight="bold">Codex</text><text x="105" y="206" text-anchor="middle" font-size="11">~/.codex/config.toml</text><text x="105" y="220" text-anchor="middle" font-size="10" fill="#555">bearer_token_env_var</text>
+<rect x="20" y="250" width="170" height="70" rx="8" fill="#f3f4f6" stroke="#666"/><text x="105" y="278" text-anchor="middle" font-size="13" font-weight="bold">Browser (user)</text><text x="105" y="296" text-anchor="middle" font-size="11">app UI :8000</text><text x="105" y="310" text-anchor="middle" font-size="10" fill="#555">+ token in agent box</text>
+
+<rect x="250" y="55" width="720" height="500" rx="10" fill="#fff8ec" stroke="#d98200" stroke-width="2"/>
+<text x="265" y="76" font-size="13" font-weight="bold" fill="#a35f00">AWS EC2 (public subnet) - Security Group: 443, 80 (ACME), 8000 (app demo), 22 (admin IP only)</text>
+
+<rect x="270" y="95" width="150" height="70" rx="8" fill="#e7f5ff" stroke="#1971c2"/><text x="345" y="122" text-anchor="middle" font-size="13" font-weight="bold">Caddy</text><text x="345" y="140" text-anchor="middle" font-size="11">HTTPS :443 (Let's Encrypt)</text><text x="345" y="154" text-anchor="middle" font-size="10" fill="#555">only /mcp and /healthz</text>
+
+<rect x="470" y="95" width="200" height="110" rx="8" fill="#eaf7ee" stroke="#2e8b57" stroke-width="1.5"/><text x="570" y="118" text-anchor="middle" font-size="13" font-weight="bold">MCP server (container)</text><text x="570" y="136" text-anchor="middle" font-size="11">FastMCP, Streamable HTTP /mcp</text><text x="570" y="152" text-anchor="middle" font-size="11" fill="#c0392b" font-weight="bold">AUTH: bearer token -&gt; user+role</text><text x="570" y="168" text-anchor="middle" font-size="10">5 tools, input validation, audit log</text><text x="570" y="184" text-anchor="middle" font-size="10">student: own data only</text><text x="570" y="198" text-anchor="middle" font-size="10">staff / readonly roles</text>
+
+<rect x="470" y="260" width="200" height="110" rx="8" fill="#f1ecfa" stroke="#6f42c1" stroke-width="1.5"/><text x="570" y="283" text-anchor="middle" font-size="13" font-weight="bold">App (FastAPI container)</text><text x="570" y="301" text-anchor="middle" font-size="11">REST API :8000 + web UI</text><text x="570" y="319" text-anchor="middle" font-size="11" font-weight="bold">AI agent (/api/agent)</text><text x="570" y="335" text-anchor="middle" font-size="10">tool-calling loop; tools</text><text x="570" y="349" text-anchor="middle" font-size="10">discovered from MCP at runtime</text>
+
+<rect x="470" y="420" width="200" height="70" rx="8" fill="#fff7e6" stroke="#d98200"/><text x="570" y="448" text-anchor="middle" font-size="13" font-weight="bold">PostgreSQL (container)</text><text x="570" y="466" text-anchor="middle" font-size="11">no published port</text><text x="570" y="480" text-anchor="middle" font-size="10" fill="#555">data on EBS /mnt/campusdesk-data</text>
+
+<rect x="780" y="95" width="170" height="70" rx="8" fill="#f3f4f6" stroke="#666"/><text x="865" y="122" text-anchor="middle" font-size="13" font-weight="bold">LLM provider</text><text x="865" y="140" text-anchor="middle" font-size="11">OpenAI-compatible API</text><text x="865" y="154" text-anchor="middle" font-size="10" fill="#555">key only in .env</text>
+
+<path d="M190,105 L270,125" stroke="#444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M190,195 L270,140" stroke="#444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M420,130 L470,130" stroke="#444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M570,205 L570,260" stroke="#444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="580" y="236" font-size="10" fill="#555">REST (internal network)</text>
+<path d="M570,370 L570,420" stroke="#444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<path d="M190,290 L470,300" stroke="#444" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="260" y="284" font-size="10" fill="#555">HTTP :8000</text>
+<path d="M670,290 Q 740 290 740 190 L 740 150 L 780 135" stroke="#6f42c1" stroke-width="1.5" fill="none" stroke-dasharray="5,3" marker-end="url(#a)"/>
+<text x="745" y="260" font-size="10" fill="#6f42c1">chat/completions</text>
+<path d="M500,260 Q 440 235 500 205" stroke="#6f42c1" stroke-width="1.5" fill="none" stroke-dasharray="5,3" marker-end="url(#a)"/>
+<text x="285" y="262" font-size="10" fill="#6f42c1">agent -&gt; MCP (internal URL,</text><text x="285" y="276" font-size="10" fill="#6f42c1">caller's own token)</text>
+
+<rect x="20" y="575" width="960" height="36" rx="6" fill="#fafafa" stroke="#ccc"/><text x="30" y="598" font-size="11">Solid: requests. Dashed: agent to LLM and agent to MCP. Only 443 reaches the MCP server; the MCP port 8001 and PostgreSQL 5432 are never published.</text>
+</svg>

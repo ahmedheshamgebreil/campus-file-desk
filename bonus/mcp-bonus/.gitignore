@@ -1,0 +1,10 @@
+.env
+*.pem
+*.key
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+data/
+evidence/.persistence_state
+/tmp/
