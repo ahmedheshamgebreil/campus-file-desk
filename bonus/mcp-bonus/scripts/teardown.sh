@@ -14,7 +14,7 @@ act() { if [[ $DO -eq 1 ]]; then echo "RUN: $*"; "$@"; echo "[exit $?]"; else ec
 echo "Mode: $([[ $DO -eq 1 ]] && echo DELETE || echo DRY-RUN)"
 echo "--- current resources ---"
 run_cmd "instances"  aws ec2 describe-instances --query 'Reservations[].Instances[?State.Name!=`terminated`].{Id:InstanceId,State:State.Name}[]'
-run_cmd "volumes"    aws ec2 describe-volumes --query 'Volumes[].{Id:VolumeId,State:State.Name,Size:Size}'
+run_cmd "volumes"    aws ec2 describe-volumes --query 'Volumes[].{Id:VolumeId,State:State,Size:Size}'
 run_cmd "snapshots"  aws ec2 describe-snapshots --owner-ids self --query 'Snapshots[].{Id:SnapshotId,Size:VolumeSize}'
 run_cmd "elastic IPs" aws ec2 describe-addresses --query 'Addresses[].{Alloc:AllocationId,Assoc:AssociationId}'
 [[ -n "${BUCKET:-}" ]] && run_cmd "bucket object count" aws s3api list-object-versions --bucket "$BUCKET" --max-items 1000 --query 'length(Versions||`[]`)'

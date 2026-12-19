@@ -1,24 +1,6 @@
-# Evidence index
+# Evidence collection
 
-Only real command output or recorded console confirmations belong here - never passwords, private keys, signed URLs or invented results.
-Scripts write timestamped files (`<name>_<UTC>.txt`) and redact 12-digit AWS account ids automatically.
+Only command output from the authorized environment belongs here. Do not add passwords, private keys, or invented results. Run `../scripts/capture_local_evidence.sh` for local Docker evidence, `../scripts/s3_demo.sh` for S3 evidence, and `../scripts/ebs_recovery.sh` for EBS snapshot/restore evidence.
 
-| Evidence file | Produced by | Proves | Status |
-|---|---|---|---|
-| `ec2_live_verification.txt`, `aws_evidence_notes.txt` | team notes (summary of the live session) | T1, I-1 incident | existing (summary, not raw) |
-| `security_probe_actual.txt` | team notes | allowed path; **invalid** sandbox probe explained | existing |
-| `ebs_snapshot_evidence.txt` | console record | snapshot + restore + cleanup | existing |
-| `s3_operational_evidence.txt` | CloudShell record | S3 versioning (2 versions) | existing |
-| `aws_resources_recorded.md` | team record | resource identifiers | existing |
-| `security_probe_external_*.txt` | `scripts/security_probe_external.sh <ip>` (outside network) | T6 allowed + 2 blocked paths | **to run** |
-| `iam_denial_test_*.txt` | `scripts/iam_denial_test.sh` (on EC2) | T6/R3 allowed + denied IAM | **to run** |
-| `cli_evidence_*.txt` | `scripts/cli_evidence.sh` | T7 CLI; AMI/type; routes; BPA | **to run** |
-| `ops_snapshot_*.txt` | `scripts/ops_snapshot.sh` (on EC2) | T2, R8 status/logs/stats | **to run** |
-| `persistence_test_*.txt` | `scripts/persistence_test.sh` | T3 | **to run** |
-| `s3_demo_*.txt` | `scripts/s3_demo.sh` | T4 presigned 200 / unsigned 403 / expired 403 | **to run** |
-| `ebs_restore_verify_*.txt` | `scripts/ebs_restore_verify.sh` | T5 sample file on restored volume | **to run** |
-| `failure_scenario_*.txt` | `scripts/failure_scenario.sh` | T8 | **to run** |
-| `image_compare_*.txt` | `scripts/image_compare.sh` | R6 measured comparison | **to run** |
-| `teardown_*.txt` | `scripts/teardown.sh` | cleanup verified | **to run (last)** |
-
-Note: `ec2_http_probe*.txt` from Milestone B were removed - they contained only headers and no results, so they were not evidence.
+Redactions applied to saved script output: AWS account id (`<ACCOUNT_ID>`), the administrator's public IP (`<ADMIN_IP>`) and the S3 canonical owner id. Nothing else is edited.
+The first `cli_evidence_20261219T171112Z.txt` was taken before port 22 was restricted; `..T172347Z` and `..T173639Z` are after. The two earlier `failure_scenario_*` runs (`..T172437Z`, `..T173326Z`) used `docker compose kill` and show the app staying down (restart policy disabled by API-level kill); `..T174303Z` is the corrected run.

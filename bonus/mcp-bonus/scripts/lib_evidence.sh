@@ -6,7 +6,7 @@ EVIDENCE_DIR="${EVIDENCE_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/e
 mkdir -p "$EVIDENCE_DIR"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 
-redact() { sed -E 's/[0-9]{12}/<ACCOUNT_ID>/g'; }     # AWS account ids are not secrets but need not be published
+redact() { sed -E 's/(^|[^0-9.])[0-9]{12}([^0-9]|$)/\1<ACCOUNT_ID>\2/g'; }     # AWS account ids are not secrets but need not be published
 
 # start_log <name>  -> sets OUT and mirrors stdout to the evidence file
 start_log() {

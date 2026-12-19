@@ -2,9 +2,9 @@
 
 **Region / pricing basis:** us-east-1, On-Demand, Linux. **Status of numbers: ESTIMATED.** Unit prices below are the public list prices
 as recalled by the team's tooling and **must be re-checked in the AWS Pricing Calculator before submission** (Billing/Cost Explorer are
-restricted in the Learner Lab). ⟦FILL: Pricing Calculator screenshot or export saved as evidence/pricing_calculator.png and the unit prices confirmed⟧
+restricted in the Learner Lab). The unit prices were **not** re-checked in the Pricing Calculator for this submission, so every total below stays an estimate.
 
-Assumed instance type: `t3.micro` ⟦FILL: replace with the actual type from evidence/cli_evidence_*.txt (EC2-1) and recompute if different⟧.
+Instance type: `t3.micro` - **measured** (`evidence/cli_evidence_20261219T171112Z.txt`, EC2-1), so the compute figures below use the right price.
 
 ## Scenario A - project as run in the lab (40 instance-hours, one month of storage)
 
@@ -31,7 +31,7 @@ Assumed instance type: `t3.micro` ⟦FILL: replace with the actual type from evi
 | Snapshot | $0.01 |
 | **Total** | **about $12.53** |
 
-The Learner Lab stops instances when a session ends, but EBS volumes, snapshots and S3 data continue to accrue charges, and Learner Lab credit is finite - the team tracks the credit shown on the lab dashboard (⟦FILL: credit before / after the project, from the dashboard⟧).
+The Learner Lab stops instances when a session ends, but EBS volumes, snapshots and S3 data continue to accrue charges, and Learner Lab credit is finite - the team tracks the credit shown on the lab dashboard (dashboard on 2026-12-19: **$0.2 used of $50**; the starting balance was not recorded).
 
 ## Potential hidden charges
 
@@ -56,4 +56,4 @@ Run `./scripts/teardown.sh` (dry-run) -> review -> `CONFIRM=yes ...` **only afte
 - [ ] S3 bucket emptied (all versions + delete markers) and deleted
 - [ ] Elastic IPs: none / released
 - [ ] Optional: custom VPC, subnets, route tables, IGW, security group removed (free, but tidy)
-- [ ] Dry-run of `teardown.sh` shows nothing left - saved as `evidence/teardown_<UTC>.txt` ⟦FILL: attach the final dry-run output⟧
+- [ ] Dry-run of `teardown.sh` shows nothing left - saved as `evidence/teardown_<UTC>.txt`. **Not done yet by design:** the resources are kept until grading is finished; the dry-run (`evidence/teardown_20261219T171347Z.txt`) lists what exists today, including snapshot `snap-031563f060cc035d1`, which must be removed too.
