@@ -45,7 +45,11 @@ async def default_llm(messages: list, tools: list) -> dict:
             json={"model": LLM_MODEL, "messages": messages, "tools": tools, "tool_choice": "auto", "temperature": 0},
         )
     if r.status_code >= 400:
-        raise HTTPException(status_code=502, detail=f"LLM provider error {r.status_code}")
+        try:
+            reason = str(r.json().get("error", {}).get("message", ""))[:200]
+        except Exception:  # noqa: BLE001
+            reason = r.text[:120]
+        raise HTTPException(status_code=502, detail=f"LLM provider error {r.status_code} (model={LLM_MODEL}, url={LLM_BASE_URL}/chat/completions): {reason}")
     return r.json()
 
 
@@ -104,6 +108,9 @@ async def run_agent(message: str, token: str, llm: Optional[LLMCall] = None, mcp
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
+        for leaf in flatten(exc):          # an HTTPException raised inside the MCP task group arrives wrapped
+            if isinstance(leaf, HTTPException):
+                raise leaf
         if any(getattr(getattr(e, "response", None), "status_code", None) == 401 for e in flatten(exc)):
             raise HTTPException(status_code=401, detail="MCP server rejected the token")
         raise HTTPException(status_code=502, detail=f"Agent failed: {type(flatten(exc)[0]).__name__}")

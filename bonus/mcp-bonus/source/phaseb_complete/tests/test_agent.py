@@ -75,3 +75,15 @@ def test_agent_endpoint_requires_token_and_valid_message():
     c = TestClient(app)
     assert c.post("/api/agent", json={"message": "hi"}).status_code == 401
     assert c.post("/api/agent", json={"message": ""}, headers={"Authorization": "Bearer " + "x" * 20}).status_code == 422
+
+
+def test_llm_errors_are_reported_not_hidden(stack):
+    from fastapi import HTTPException
+
+    async def broken_llm(messages, tools):
+        raise HTTPException(status_code=503, detail="LLM_API_KEY is not configured on the server")
+    try:
+        asyncio.run(agent.run_agent("x", STAFF_TOKEN, llm=broken_llm, mcp_url=stack["url"]))
+        assert False, "expected HTTPException"
+    except HTTPException as exc:
+        assert exc.status_code == 503 and "LLM_API_KEY" in exc.detail

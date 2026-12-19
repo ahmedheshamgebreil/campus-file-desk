@@ -289,8 +289,8 @@ $('#request-form').onsubmit=async e=>{e.preventDefault();
 $('#agent-run').onclick=async()=>{const out=$('#agent-out');out.textContent='Thinking…';
   try{const r=await api('/api/agent',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('#agent-token').value},
     body:JSON.stringify({message:$('#agent-msg').value})});
-    out.textContent=r.answer+'\n\nTools discovered: '+r.tools_discovered.join(', ')+'\n'+
-      r.steps.map((s,i)=>`${i+1}. ${s.tool}(${JSON.stringify(s.arguments)}) -> ${s.ok?'ok':'error'}`).join('\n');load()}
+    out.textContent=r.answer+'\\n\\nTools discovered: '+r.tools_discovered.join(', ')+'\\n'+
+      r.steps.map((s,i)=>`${i+1}. ${s.tool}(${JSON.stringify(s.arguments)}) -> ${s.ok?'ok':'error'}`).join('\\n');load()}
   catch(e){out.textContent='Error: '+e.message}};
 $('#refresh').onclick=load;loadHealth();load();
 </script></body></html>"""

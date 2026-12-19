@@ -32,3 +32,19 @@ def test_valid_statuses_match_proposal():
 
 def test_homepage_does_not_use_innerhtml_for_user_data():
     assert "innerHTML" not in main.HOME_HTML
+
+
+def test_homepage_javascript_is_syntactically_valid(tmp_path):
+    """Regression: a stray newline inside a JS string once broke the whole page (buttons did nothing)."""
+    import re
+    import shutil
+    import subprocess
+    import pytest
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    js = re.search(r"<script>(.*?)</script>", main.HOME_HTML, re.S).group(1)
+    f = tmp_path / "page.js"
+    f.write_text(js, encoding="utf-8")
+    res = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
