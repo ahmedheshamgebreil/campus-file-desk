@@ -1,0 +1,26 @@
+# image_compare
+# Date (UTC): 2026-12-19T17:29:34Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+### docker version
+$ docker version --format client={{.Client.Version}} server={{.Server.Version}}
+client=25.0.14 server=25.0.18
+[exit code: 0]
+
+== cold builds (--no-cache) ==
+improved cold build: 22s | baseline cold build: 41s
+== rebuild after a code-only change (touch app/main.py) ==
+improved rebuild: 1s | baseline rebuild: 17s
+== image size ==
+cfd:baseline  1.26GB
+cfd:improved  266MB
+== runtime user ==
+improved: uid=10001(app) gid=10001(app) groups=10001(app)
+baseline: uid=0(root) gid=0(root) groups=0(root)
+
+Summary table (copy into the report; all values MEASURED on this host):
+| Metric | Baseline (single-stage, root) | Improved (multi-stage, non-root, cached) |
+|---|---|---|
+| Cold build | 41s | 22s |
+| Code-only rebuild | 17s | 1s |
+| Size | see 'image size' above | see 'image size' above |

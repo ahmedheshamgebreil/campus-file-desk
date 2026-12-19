@@ -1,0 +1,69 @@
+# s3_demo
+# Date (UTC): 2026-12-19T17:11:37Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+### 1. Block Public Access (expect all four = true)
+$ aws s3api get-public-access-block --bucket campus-file-desk-<ACCOUNT_ID>-20261217
+{
+    "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+    }
+}
+[exit code: 0]
+
+### 2. Versioning (expect Status: Enabled)
+$ aws s3api get-bucket-versioning --bucket campus-file-desk-<ACCOUNT_ID>-20261217
+{
+    "Status": "Enabled"
+}
+[exit code: 0]
+
+### 3. Upload version 1
+$ aws s3 cp /tmp/tmp.LD0OJNH5wY/v1.txt s3://campus-file-desk-<ACCOUNT_ID>-20261217/evidence/demo-1797700297.txt
+Completed 39 Bytes/39 Bytes (570 Bytes/s) with 1 file(s) remaining
+upload: ../../tmp/tmp.LD0OJNH5wY/v1.txt to s3://campus-file-desk-<ACCOUNT_ID>-20261217/evidence/demo-1797700297.txt
+[exit code: 0]
+
+### 4. Upload version 2 to the SAME key
+$ aws s3 cp /tmp/tmp.LD0OJNH5wY/v2.txt s3://campus-file-desk-<ACCOUNT_ID>-20261217/evidence/demo-1797700297.txt
+Completed 49 Bytes/49 Bytes (908 Bytes/s) with 1 file(s) remaining
+upload: ../../tmp/tmp.LD0OJNH5wY/v2.txt to s3://campus-file-desk-<ACCOUNT_ID>-20261217/evidence/demo-1797700297.txt
+[exit code: 0]
+
+### 5. List versions (expect 2)
+$ aws s3api list-object-versions --bucket campus-file-desk-<ACCOUNT_ID>-20261217 --prefix evidence/demo-1797700297.txt --query Versions[].{Version:VersionId,Latest:IsLatest,Size:Size,Modified:LastModified}
+[
+    {
+        "Version": "PoMfa4xTImCpP4a.SxaATjIRjfZMsqGZ",
+        "Latest": true,
+        "Size": 49,
+        "Modified": "2026-12-19T17:11:41+00:00"
+    },
+    {
+        "Version": "f02Hn7iKyBjLmXDklm5x4v1Yi3p0cu2c",
+        "Latest": false,
+        "Size": 39,
+        "Modified": "2026-12-19T17:11:40+00:00"
+    }
+]
+[exit code: 0]
+
+### 6. Retrieve the PRIOR version (f02Hn7iKyBjLmXDklm5x4v1Yi3p0cu2c) - content must be version 1
+Campus File Desk S3 evidence version 1
+### 7. Retrieve the CURRENT version - content must be version 2
+Campus File Desk S3 evidence version 2 (changed)
+
+### 8. Controlled access: presigned URL (expires in 120 s)
+presigned URL generated (query string omitted from evidence on purpose): https://campus-file-desk-<ACCOUNT_ID>-20261217.s3.us-east-1.amazonaws.com/evidence/demo-1797700297.txt?<signature>
+GET with presigned URL -> HTTP 200 (expected 200)
+Campus File Desk S3 evidence version 2 (changed)
+
+### 9. DENIED: same object, no signature
+GET without signature -> HTTP 403 (expected 403)
+### 10. Expiry: 5-second URL, wait 8 s
+GET with EXPIRED presigned URL -> HTTP 403 (expected 403)
+
+Result summary: versions>=2, old version retrievable, presigned=200, unsigned=403, expired=403 -> compare lines above.

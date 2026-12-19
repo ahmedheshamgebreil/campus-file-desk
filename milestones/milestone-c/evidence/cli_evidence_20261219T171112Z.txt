@@ -1,0 +1,318 @@
+# cli_evidence
+# Date (UTC): 2026-12-19T17:11:12Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+===== EC2 =====
+### EC2-1 instance: AMI, type, AZ, subnet, public IP, instance profile, IMDS options
+$ aws ec2 describe-instances --instance-ids i-032dd89cffb60c810 --query Reservations[].Instances[].{Id:InstanceId,AMI:ImageId,Type:InstanceType,AZ:Placement.AvailabilityZone,State:State.Name,Subnet:SubnetId,VPC:VpcId,PublicIp:PublicIpAddress,Profile:IamInstanceProfile.Arn,IMDSv2:MetadataOptions.HttpTokens,SGs:SecurityGroups[].GroupId}
+[
+    {
+        "Id": "i-032dd89cffb60c810",
+        "AMI": "ami-0b371e9137cb26847",
+        "Type": "t3.micro",
+        "AZ": "us-east-1a",
+        "State": "running",
+        "Subnet": "subnet-0bfc23089d5cd3c78",
+        "VPC": "vpc-06acc527a52d88f8d",
+        "PublicIp": "54.174.89.249",
+        "Profile": "arn:aws:iam::<ACCOUNT_ID>:instance-profile/LabInstanceProfile",
+        "IMDSv2": "required",
+        "SGs": [
+            "sg-0bf3b513046b9a204"
+        ]
+    }
+]
+[exit code: 0]
+
+### EC2-2 instance status checks
+$ aws ec2 describe-instance-status --instance-ids i-032dd89cffb60c810 --include-all-instances --query InstanceStatuses[].{State:InstanceState.Name,System:SystemStatus.Status,Instance:InstanceStatus.Status}
+[
+    {
+        "State": "running",
+        "System": "ok",
+        "Instance": "ok"
+    }
+]
+[exit code: 0]
+
+===== EBS =====
+### EBS-1 volumes attached to the instance
+$ aws ec2 describe-volumes --filters Name=attachment.instance-id,Values=i-032dd89cffb60c810 --query Volumes[].{Id:VolumeId,Type:VolumeType,SizeGiB:Size,AZ:AvailabilityZone,Device:Attachments[0].Device,State:State}
+[
+    {
+        "Id": "vol-004ba1d0d7274eafb",
+        "Type": "gp3",
+        "SizeGiB": 8,
+        "AZ": "us-east-1a",
+        "Device": "/dev/sdf",
+        "State": "in-use"
+    },
+    {
+        "Id": "vol-0dd9f2975b13d5c5d",
+        "Type": "gp3",
+        "SizeGiB": 8,
+        "AZ": "us-east-1a",
+        "Device": "/dev/xvda",
+        "State": "in-use"
+    }
+]
+[exit code: 0]
+
+### EBS-2 snapshots owned by this account
+$ aws ec2 describe-snapshots --owner-ids self --query Snapshots[].{Id:SnapshotId,Vol:VolumeId,State:State,Progress:Progress,Start:StartTime,Desc:Description}
+[
+    {
+        "Id": "snap-057192d996b1b5595",
+        "Vol": "vol-004ba1d0d7274eafb",
+        "State": "completed",
+        "Progress": "100%",
+        "Start": "2026-12-17T15:58:55.931000+00:00",
+        "Desc": "campusdesk-milestone-c-data-20261217"
+    }
+]
+[exit code: 0]
+
+===== VPC / network =====
+### NET-1 VPC and CIDR
+$ aws ec2 describe-vpcs --vpc-ids vpc-06acc527a52d88f8d --query Vpcs[].{Id:VpcId,Cidr:CidrBlock}
+[
+    {
+        "Id": "vpc-06acc527a52d88f8d",
+        "Cidr": "10.20.0.0/16"
+    }
+]
+[exit code: 0]
+
+### NET-2 subnets
+$ aws ec2 describe-subnets --filters Name=vpc-id,Values=vpc-06acc527a52d88f8d --query Subnets[].{Id:SubnetId,Cidr:CidrBlock,AZ:AvailabilityZone,AutoPublicIp:MapPublicIpOnLaunch}
+[
+    {
+        "Id": "subnet-0bfc23089d5cd3c78",
+        "Cidr": "10.20.1.0/24",
+        "AZ": "us-east-1a",
+        "AutoPublicIp": false
+    },
+    {
+        "Id": "subnet-0cba74609fa3890fa",
+        "Cidr": "10.20.2.0/24",
+        "AZ": "us-east-1a",
+        "AutoPublicIp": false
+    }
+]
+[exit code: 0]
+
+### NET-3 route tables (public must have 0.0.0.0/0->igw; private must NOT)
+$ aws ec2 describe-route-tables --filters Name=vpc-id,Values=vpc-06acc527a52d88f8d --query RouteTables[].{Id:RouteTableId,Assoc:Associations[].SubnetId,Routes:Routes[].{Dest:DestinationCidrBlock,Target:GatewayId}}
+[
+    {
+        "Id": "rtb-045d45a0068d0cbbf",
+        "Assoc": [
+            "subnet-0bfc23089d5cd3c78"
+        ],
+        "Routes": [
+            {
+                "Dest": "10.20.0.0/16",
+                "Target": "local"
+            },
+            {
+                "Dest": "0.0.0.0/0",
+                "Target": "igw-0979650e3d59e3c43"
+            }
+        ]
+    },
+    {
+        "Id": "rtb-09d4542b5cf17cf99",
+        "Assoc": [],
+        "Routes": [
+            {
+                "Dest": "10.20.0.0/16",
+                "Target": "local"
+            }
+        ]
+    }
+]
+[exit code: 0]
+
+### NET-4 internet gateway
+$ aws ec2 describe-internet-gateways --filters Name=attachment.vpc-id,Values=vpc-06acc527a52d88f8d --query InternetGateways[].{Id:InternetGatewayId,State:Attachments[0].State}
+[
+    {
+        "Id": "igw-0979650e3d59e3c43",
+        "State": "available"
+    }
+]
+[exit code: 0]
+
+### NET-5 security-group inbound rules (expect no 5432)
+$ aws ec2 describe-security-groups --filters Name=vpc-id,Values=vpc-06acc527a52d88f8d --query SecurityGroups[].{Id:GroupId,Name:GroupName,Inbound:IpPermissions[].{Proto:IpProtocol,From:FromPort,To:ToPort,Cidr:IpRanges[].CidrIp}}
+[
+    {
+        "Id": "sg-0710d33e52ed3bcfb",
+        "Name": "default",
+        "Inbound": [
+            {
+                "Proto": "-1",
+                "From": null,
+                "To": null,
+                "Cidr": []
+            }
+        ]
+    },
+    {
+        "Id": "sg-0bf3b513046b9a204",
+        "Name": "campus-file-desk-sg",
+        "Inbound": [
+            {
+                "Proto": "tcp",
+                "From": 80,
+                "To": 80,
+                "Cidr": [
+                    "0.0.0.0/0"
+                ]
+            },
+            {
+                "Proto": "tcp",
+                "From": 22,
+                "To": 22,
+                "Cidr": [
+                    "0.0.0.0/0"
+                ]
+            },
+            {
+                "Proto": "tcp",
+                "From": 8000,
+                "To": 8000,
+                "Cidr": [
+                    "0.0.0.0/0"
+                ]
+            },
+            {
+                "Proto": "tcp",
+                "From": 443,
+                "To": 443,
+                "Cidr": [
+                    "0.0.0.0/0"
+                ]
+            }
+        ]
+    }
+]
+[exit code: 0]
+
+### NET-6 NAT gateways (expect none)
+$ aws ec2 describe-nat-gateways --filter Name=vpc-id,Values=vpc-06acc527a52d88f8d --query NatGateways[].NatGatewayId
+[]
+[exit code: 0]
+
+### NET-7 Elastic IPs (expect none unless approved)
+$ aws ec2 describe-addresses --query Addresses[].AllocationId
+[]
+[exit code: 0]
+
+===== S3 =====
+### S3-1 versioning
+$ aws s3api get-bucket-versioning --bucket campus-file-desk-<ACCOUNT_ID>-20261217
+{
+    "Status": "Enabled"
+}
+[exit code: 0]
+
+### S3-2 Block Public Access (all four must be true)
+$ aws s3api get-public-access-block --bucket campus-file-desk-<ACCOUNT_ID>-20261217
+{
+    "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+    }
+}
+[exit code: 0]
+
+### S3-3 default encryption
+$ aws s3api get-bucket-encryption --bucket campus-file-desk-<ACCOUNT_ID>-20261217
+{
+    "ServerSideEncryptionConfiguration": {
+        "Rules": [
+            {
+                "ApplyServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "AES256"
+                },
+                "BucketKeyEnabled": true,
+                "BlockedEncryptionTypes": {
+                    "EncryptionType": [
+                        "SSE-C"
+                    ]
+                }
+            }
+        ]
+    }
+}
+[exit code: 0]
+
+### S3-4 object versions
+$ aws s3api list-object-versions --bucket campus-file-desk-<ACCOUNT_ID>-20261217 --max-items 10 --query Versions[].{Key:Key,Version:VersionId,Latest:IsLatest,Size:Size}
+[
+    {
+        "Key": "deploy-evidence/README.md",
+        "Version": "z2nrBk_vpUPGdwQRqvtywHas85blun3Q",
+        "Latest": true,
+        "Size": 1988
+    },
+    {
+        "Key": "deploy-evidence/aws_configuration.txt",
+        "Version": "LHTXJTXg1Ec..PIx80z3p6UCsDmo2zTh",
+        "Latest": true,
+        "Size": 723
+    },
+    {
+        "Key": "deploy-evidence/aws_evidence_notes.txt",
+        "Version": "LvYTS9JwRDLs6PAM2uBK5IMWfRC_I1kf",
+        "Latest": true,
+        "Size": 2277
+    },
+    {
+        "Key": "deploy-evidence/aws_resources_recorded.md",
+        "Version": "6CsiyavzoRe_Scbh2sWUrCSF9uVuVWFq",
+        "Latest": true,
+        "Size": 1544
+    },
+    {
+        "Key": "deploy-evidence/ebs_snapshot_evidence.txt",
+        "Version": "Gom5G0PXjeNC28aJlpHOpspGURlKoQnI",
+        "Latest": true,
+        "Size": 1116
+    },
+    {
+        "Key": "deploy-evidence/ec2_live_verification.txt",
+        "Version": "hCzt1vkz5u.rg6hyjDp3_HQhM3_DvCzW",
+        "Latest": true,
+        "Size": 1022
+    },
+    {
+        "Key": "deploy-evidence/s3_operational_evidence.txt",
+        "Version": "YeU7fw8mKp0zAixFTMufJoyU28rgZS.q",
+        "Latest": true,
+        "Size": 1504
+    },
+    {
+        "Key": "deploy-evidence/security-test-template.md",
+        "Version": "ZEBS47KmHn2.4JK4at_Y1zf5KkkzJ5R7",
+        "Latest": true,
+        "Size": 1144
+    },
+    {
+        "Key": "deploy-evidence/security_probe_actual.txt",
+        "Version": "WzcGOLHsaVDBNcgR5o1lZNilzbjAg7FW",
+        "Latest": true,
+        "Size": 1820
+    },
+    {
+        "Key": "deploy/",
+        "Version": "DrMPD9hllVtQlE9avPNFs3wZVUGN7mk_",
+        "Latest": true,
+        "Size": 0
+    }
+]
+[exit code: 0]
+

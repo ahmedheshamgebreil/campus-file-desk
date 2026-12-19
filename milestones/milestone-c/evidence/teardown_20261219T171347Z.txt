@@ -1,0 +1,60 @@
+# teardown
+# Date (UTC): 2026-12-19T17:13:47Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+Mode: DRY-RUN
+--- current resources ---
+### instances
+$ aws ec2 describe-instances --query Reservations[].Instances[?State.Name!=`terminated`].{Id:InstanceId,State:State.Name}[]
+[
+    {
+        "Id": "i-032dd89cffb60c810",
+        "State": "running"
+    }
+]
+[exit code: 0]
+
+### volumes
+$ aws ec2 describe-volumes --query Volumes[].{Id:VolumeId,State:State.Name,Size:Size}
+[
+    {
+        "Id": "vol-004ba1d0d7274eafb",
+        "State": null,
+        "Size": 8
+    },
+    {
+        "Id": "vol-0dd9f2975b13d5c5d",
+        "State": null,
+        "Size": 8
+    }
+]
+[exit code: 0]
+
+### snapshots
+$ aws ec2 describe-snapshots --owner-ids self --query Snapshots[].{Id:SnapshotId,Size:VolumeSize}
+[
+    {
+        "Id": "snap-031563f060cc035d1",
+        "Size": 8
+    },
+    {
+        "Id": "snap-057192d996b1b5595",
+        "Size": 8
+    }
+]
+[exit code: 0]
+
+### elastic IPs
+$ aws ec2 describe-addresses --query Addresses[].{Alloc:AllocationId,Assoc:AssociationId}
+[]
+[exit code: 0]
+
+### bucket object count
+$ aws s3api list-object-versions --bucket campus-file-desk-<ACCOUNT_ID>-20261217 --max-items 1000 --query length(Versions||`[]`)
+16
+[exit code: 0]
+
+--- actions ---
+DRY-RUN: aws ec2 terminate-instances --instance-ids i-032dd89cffb60c810
+DRY-RUN: aws s3api delete-bucket --bucket campus-file-desk-<ACCOUNT_ID>-20261217
+--- verify after CONFIRM=yes: re-run this script in dry-run mode; lists must be empty ---

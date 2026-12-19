@@ -1,0 +1,39 @@
+# ebs_restore_verify
+# Date (UTC): 2026-12-19T17:12:14Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+1. writing marker file: /mnt/campusdesk-data/uploads/restore-marker-20261219T171214Z.txt
+2. creating snapshot of vol-004ba1d0d7274eafb
+snapshot snap-031563f060cc035d1 completed in 47s
+### snapshot details
+$ aws ec2 describe-snapshots --snapshot-ids snap-031563f060cc035d1 --query Snapshots[].{Id:SnapshotId,State:State,Progress:Progress,Size:VolumeSize}
+[
+    {
+        "Id": "snap-031563f060cc035d1",
+        "State": "completed",
+        "Progress": "100%",
+        "Size": 8
+    }
+]
+[exit code: 0]
+
+3. creating volume from snapshot in us-east-1a
+restored volume: vol-0303135fa453d7b76
+4. attaching as /dev/sdg
+new block device: /dev/nvme2n1
+5. mounting read-only (nouuid)
+### restored volume contents
+$ ls -la /mnt/restore-check/uploads
+total 12
+drwxr-xr-x. 2 10001 10001 175 Dec 19 17:12 .
+drwxr-xr-x. 4 root  root   37 Dec 16 23:00 ..
+-rw-r--r--. 1 10001 10001  31 Dec 16 23:07 26b098f9-2ed0-427a-9bd2-8651d24b441b-campusdesk-attachment.txt
+-rw-r--r--. 1 10001 10001  27 Dec 19 17:11 b9f779d1-b030-4662-a250-3e992fcc9f5f-persist.txt
+-rw-r--r--. 1 root  root   31 Dec 19 17:12 restore-marker-20261219T171214Z.txt
+[exit code: 0]
+
+6. verifying marker
+RESULT: marker file present on restored volume with identical content -> PASS
+### cleanup
+restored volume vol-0303135fa453d7b76 deleted
+snapshot snap-031563f060cc035d1 kept (set DELETE_SNAPSHOT=yes to remove)

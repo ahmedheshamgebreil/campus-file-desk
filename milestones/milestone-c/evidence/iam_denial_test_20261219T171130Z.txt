@@ -1,0 +1,132 @@
+# iam_denial_test
+# Date (UTC): 2026-12-19T17:11:30Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+### Identity (expect assumed-role/LabRole via instance profile, no keys)
+$ aws sts get-caller-identity
+{
+    "UserId": "AROA34LX4Z3JHTBZRI2K2:i-032dd89cffb60c810",
+    "Account": "<ACCOUNT_ID>",
+    "Arn": "arn:aws:sts::<ACCOUNT_ID>:assumed-role/LabRole/i-032dd89cffb60c810"
+}
+[exit code: 0]
+
+### Credential source check (expect: no AWS_ACCESS_KEY_ID in the environment)
+AWS_ACCESS_KEY_ID is not set -> credentials come from the instance profile
+
+======== ALLOWED actions (expected: success) ========
+### A-1 s3:ListBucket
+$ aws s3api head-bucket --bucket campus-file-desk-<ACCOUNT_ID>-20261217
+{
+    "BucketArn": "arn:aws:s3:::campus-file-desk-<ACCOUNT_ID>-20261217",
+    "BucketRegion": "us-east-1",
+    "AccessPointAlias": false
+}
+[exit code: 0]
+
+### A-2 s3:PutObject
+$ bash -c echo iam-allowed-test-$(date +%s) | aws s3 cp - s3://campus-file-desk-<ACCOUNT_ID>-20261217/evidence/iam-test.txt
+[exit code: 0]
+
+### A-3 s3:GetObject
+$ aws s3 cp s3://campus-file-desk-<ACCOUNT_ID>-20261217/evidence/iam-test.txt -
+iam-allowed-test-1797700291
+[exit code: 0]
+
+### A-4 s3:ListBucketVersions
+$ aws s3api list-object-versions --bucket campus-file-desk-<ACCOUNT_ID>-20261217 --prefix evidence/iam-test.txt --max-items 3
+{
+    "Versions": [
+        {
+            "ETag": "\"e5f0fa410d50e984dc14f3a7eb8f177d\"",
+            "ChecksumAlgorithm": [
+                "CRC64NVME"
+            ],
+            "ChecksumType": "FULL_OBJECT",
+            "Size": 28,
+            "StorageClass": "STANDARD",
+            "Key": "evidence/iam-test.txt",
+            "VersionId": "3dHwFAFe6uvln9D9yzbemcIf_yxXYsIB",
+            "IsLatest": true,
+            "LastModified": "2026-12-19T17:11:33+00:00",
+            "Owner": {
+                "ID": "<S3_CANONICAL_ID>"
+            }
+        }
+    ],
+    "RequestCharged": null,
+    "Prefix": "evidence/iam-test.txt"
+}
+[exit code: 0]
+
+### A-5 ec2:DescribeInstances
+$ aws ec2 describe-instances --max-items 1 --query Reservations[].Instances[].InstanceId
+[
+    "i-032dd89cffb60c810"
+]
+[exit code: 0]
+
+======== DENIED actions (expected: AccessDenied / UnauthorizedOperation) ========
+### D-1 iam:CreateUser
+$ aws iam create-user --user-name cfd-denied-test
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the CreateUser operation: User: arn:aws:sts::<ACCOUNT_ID>:assumed-role/LabRole/i-032dd89cffb60c810 is not authorized to perform: iam:CreateUser on resource: arn:aws:iam::<ACCOUNT_ID>:user/cfd-denied-test because no identity-based policy allows the iam:CreateUser action. Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/f3vhi9a89wz0wvjp1cmr3p74c for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: f3vhi9a89wz0wvjp1cmr3p74c
+[exit code: 254]
+
+### D-2 iam:CreateRole
+$ aws iam create-role --role-name cfd-denied-role --assume-role-policy-document {"Version":"2012-10-17","Statement":[]}
+
+aws: [ERROR]: An error occurred (AccessDenied) when calling the CreateRole operation: User: arn:aws:sts::<ACCOUNT_ID>:assumed-role/LabRole/i-032dd89cffb60c810 is not authorized to perform: iam:CreateRole on resource: arn:aws:iam::<ACCOUNT_ID>:role/cfd-denied-role because no identity-based policy allows the iam:CreateRole action. Go to https://us-east-1.console.aws.amazon.com/iam/home?region=us-east-1#/authorization-details/kp5gwizm5dj4xik1d3q5h0iq for complete details, or call the GetRequestAuthorizationDetails API with the following authorization id: kp5gwizm5dj4xik1d3q5h0iq
+[exit code: 254]
+
+### D-3 organizations:DescribeOrganization
+$ aws organizations describe-organization
+
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the DescribeOrganization operation: You don't have permissions to access this resource.
+[exit code: 254]
+
+======== LabRole policy analysis (documentation input for docs/iam_matrix.md) ========
+### P-1 attached policies
+$ aws iam list-attached-role-policies --role-name LabRole
+{
+    "AttachedPolicies": [
+        {
+            "PolicyName": "c234022a5883450l19178104t1w<ACCOUNT_ID>-VocLabPolicy2-VN19GXWY1c6S",
+            "PolicyArn": "arn:aws:iam::<ACCOUNT_ID>:policy/c234022a5883450l19178104t1w<ACCOUNT_ID>-VocLabPolicy2-VN19GXWY1c6S"
+        },
+        {
+            "PolicyName": "c234022a5883450l19178104t1w<ACCOUNT_ID>-VocLabPolicy1-D3cKLRDLoP3I",
+            "PolicyArn": "arn:aws:iam::<ACCOUNT_ID>:policy/c234022a5883450l19178104t1w<ACCOUNT_ID>-VocLabPolicy1-D3cKLRDLoP3I"
+        },
+        {
+            "PolicyName": "c234022a5883450l19178104t1w<ACCOUNT_ID>-VocLabPolicy3-7v5UvMfgCunr",
+            "PolicyArn": "arn:aws:iam::<ACCOUNT_ID>:policy/c234022a5883450l19178104t1w<ACCOUNT_ID>-VocLabPolicy3-7v5UvMfgCunr"
+        },
+        {
+            "PolicyName": "AmazonSSMManagedInstanceCore",
+            "PolicyArn": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+        },
+        {
+            "PolicyName": "AmazonEKSClusterPolicy",
+            "PolicyArn": "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+        },
+        {
+            "PolicyName": "AmazonEC2ContainerRegistryReadOnly",
+            "PolicyArn": "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+        },
+        {
+            "PolicyName": "AmazonEKSWorkerNodePolicy",
+            "PolicyArn": "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
+        }
+    ]
+}
+[exit code: 0]
+
+### P-2 inline policies
+$ aws iam list-role-policies --role-name LabRole
+{
+    "PolicyNames": []
+}
+[exit code: 0]
+
+# If P-1/P-2 are denied, read the policy in the AWS Academy/IAM console (Roles > LabRole) and paste a screenshot into evidence/.

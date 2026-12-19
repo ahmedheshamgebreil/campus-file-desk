@@ -1,20 +1,15 @@
-# Campus File Desk
+# Campus File Desk - application source
 
-## Local run
+See the repository root `README.md` for the full guide. Quick start:
 
 ```bash
-cp env.example .env
-# Set a strong local POSTGRES_PASSWORD and keep DATABASE_URL consistent.
-docker compose config
+cp .env.example .env     # set POSTGRES_PASSWORD (and keep DATABASE_URL consistent)
 docker compose up --build -d
 ./scripts/local_smoke.sh
-./phase_b_check.sh
 ```
 
-## Storage modes
-
-`STORAGE_MODE=local` stores attachments on the mounted EBS-backed `/data/uploads` directory. `STORAGE_MODE=s3` uploads attachments to the versioned private S3 bucket using the EC2 `LabRole`; no access keys are embedded in the image or scripts. Set `AWS_REGION`, `S3_BUCKET`, `S3_PREFIX`, and `PRESIGN_TTL_SECONDS` when using S3.
-
-## Evidence
-
-Run `scripts/capture_local_evidence.sh` on a Docker-enabled host. Run the AWS evidence scripts from an authenticated AWS CLI environment and save their outputs below `evidence/`.
+API: `GET /health`, `GET/POST /api/requests`, `GET /api/requests/{id}`, `PATCH /api/requests/{id}/status`,
+`POST/GET /api/requests/{id}/attachments`, `GET /api/attachments/{id}/download`.
+`STORAGE_MODE=local` stores files under `/data/uploads` (EBS bind mount on EC2); `STORAGE_MODE=s3` stores them in the private
+versioned bucket via the EC2 instance role and returns a presigned URL (TTL `PRESIGN_TTL_SECONDS`).
+Tests: `pip install -r requirements-dev.txt && pytest -q`.

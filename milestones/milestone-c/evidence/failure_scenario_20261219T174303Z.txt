@@ -1,0 +1,91 @@
+# failure_scenario
+# Date (UTC): 2026-12-19T17:43:03Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+##### Baseline
+### baseline health
+$ curl -s -w  HTTP %{http_code}\n http://127.0.0.1:8000/health
+{"status":"ok","service":"campusdesk","storage_mode":"local"} HTTP 200
+[exit code: 0]
+
+##### F1: app container stopped
+### inject failure
+$ docker compose stop app
+ Container campus-file-desk-app-1  Stopping
+ Container campus-file-desk-app-1  Stopped
+[exit code: 0]
+
+health while down (expect 000/connection refused): 000
+### diagnose: status
+$ docker compose ps -a
+NAME                       IMAGE                  COMMAND                  SERVICE   CREATED          STATUS                              PORTS
+campus-file-desk-app-1     campus-file-desk-app   "python -m uvicorn a…"   app       31 minutes ago   Exited (0) Less than a second ago   
+campus-file-desk-caddy-1   caddy:2-alpine         "caddy run --config …"   caddy     31 minutes ago   Up 30 minutes                       0.0.0.0:80->80/tcp, :::80->80/tcp, 0.0.0.0:443->443/tcp, :::443->443/tcp, 443/udp, 2019/tcp
+campus-file-desk-db-1      postgres:16-alpine     "docker-entrypoint.s…"   db        31 minutes ago   Up 31 minutes (healthy)             5432/tcp
+campus-file-desk-mcp-1     campus-file-desk-mcp   "python server.py"       mcp       31 minutes ago   Up 30 minutes (healthy)             8001/tcp
+[exit code: 0]
+
+### diagnose: logs
+$ docker compose logs --no-color --tail=15 app
+app-1  | INFO:     127.0.0.1:47276 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:53078 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:48878 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:55412 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:42182 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:40288 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:59042 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:47328 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:42380 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:48344 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     172.18.0.1:39170 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     Shutting down
+app-1  | INFO:     Waiting for application shutdown.
+app-1  | INFO:     Application shutdown complete.
+app-1  | INFO:     Finished server process [1]
+[exit code: 0]
+
+RECOVERY F1: health back to 200 after 2s (command: docker compose up -d app)
+
+##### F2: app process killed -> restart policy
+### inject failure (SIGKILL of the app process on the host)
+$ bash -c kill -9 "$(docker inspect -f "{{.State.Pid}}" "$(docker compose ps -q app)")"
+[exit code: 0]
+
+### status right after the crash
+$ docker compose ps -a
+NAME                       IMAGE                  COMMAND                  SERVICE   CREATED          STATUS                           PORTS
+campus-file-desk-app-1     campus-file-desk-app   "python -m uvicorn a…"   app       31 minutes ago   Up 1 second (health: starting)   0.0.0.0:8000->8000/tcp, :::8000->8000/tcp
+campus-file-desk-caddy-1   caddy:2-alpine         "caddy run --config …"   caddy     31 minutes ago   Up 30 minutes                    0.0.0.0:80->80/tcp, :::80->80/tcp, 0.0.0.0:443->443/tcp, :::443->443/tcp, 443/udp, 2019/tcp
+campus-file-desk-db-1      postgres:16-alpine     "docker-entrypoint.s…"   db        31 minutes ago   Up 31 minutes (healthy)          5432/tcp
+campus-file-desk-mcp-1     campus-file-desk-mcp   "python server.py"       mcp       31 minutes ago   Up 30 minutes (healthy)          8001/tcp
+[exit code: 0]
+
+RECOVERY F2: automatic restart, health 200 after ~3s (restart: unless-stopped)
+### restart count
+$ docker inspect --format {{.Name}} RestartCount={{.RestartCount}} bbc7b89e9ee6fae80620e30c29a17566f6db501436df4f5a00bd5258dc2092d1
+/campus-file-desk-app-1 RestartCount=1
+[exit code: 0]
+
+
+##### F3: database stopped -> dependency visible in /health
+### inject failure
+$ docker compose stop db
+ Container campus-file-desk-db-1  Stopping
+ Container campus-file-desk-db-1  Stopped
+[exit code: 0]
+
+health with db down (expect 503): 503
+### diagnose: app health detail
+$ curl -s http://127.0.0.1:8000/health
+{"detail":"database unavailable: OperationalError"}[exit code: 0]
+
+RECOVERY F3: health 200 after 1s once db restarted
+### final status
+$ docker compose ps
+NAME                       IMAGE                  COMMAND                  SERVICE   CREATED          STATUS                            PORTS
+campus-file-desk-app-1     campus-file-desk-app   "python -m uvicorn a…"   app       31 minutes ago   Up 7 seconds (health: starting)   0.0.0.0:8000->8000/tcp, :::8000->8000/tcp
+campus-file-desk-caddy-1   caddy:2-alpine         "caddy run --config …"   caddy     31 minutes ago   Up 31 minutes                     0.0.0.0:80->80/tcp, :::80->80/tcp, 0.0.0.0:443->443/tcp, :::443->443/tcp, 443/udp, 2019/tcp
+campus-file-desk-db-1      postgres:16-alpine     "docker-entrypoint.s…"   db        31 minutes ago   Up 1 second (health: starting)    5432/tcp
+campus-file-desk-mcp-1     campus-file-desk-mcp   "python server.py"       mcp       31 minutes ago   Up 31 minutes (healthy)           8001/tcp
+[exit code: 0]
+

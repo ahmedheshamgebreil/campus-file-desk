@@ -1,0 +1,74 @@
+# persistence_test
+# Date (UTC): 2026-12-19T17:11:52Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+--- create record ---
+request id: eccc6196-7100-4559-8c08-9ade1575666d
+attachment id: b9f779d1-b030-4662-a250-3e992fcc9f5f
+### container ids BEFORE recreation
+$ docker compose ps -q
+ed7324315cbe2860ca137bda2bdc062ce7b296028986bccc346df589430d5353
+d66504ba99c40aadd8425a072a1313e264294fe45c400dccae6d05cfe9456d92
+d7e04c702ed04341952950fafa390d173dd5ebf661e363f58dd92a568e7a6052
+88daf1e926ba01f714b9a7f77ebfbe3a97bd1b519eb32519106e464ade3b507f
+[exit code: 0]
+
+### RECREATE: docker compose down (no -v) then up -d
+$ bash -c docker compose down && docker compose up -d
+ Container campus-file-desk-caddy-1  Stopping
+ Container campus-file-desk-caddy-1  Stopped
+ Container campus-file-desk-caddy-1  Removing
+ Container campus-file-desk-caddy-1  Removed
+ Container campus-file-desk-mcp-1  Stopping
+ Container campus-file-desk-mcp-1  Stopped
+ Container campus-file-desk-mcp-1  Removing
+ Container campus-file-desk-mcp-1  Removed
+ Container campus-file-desk-app-1  Stopping
+ Container campus-file-desk-app-1  Stopped
+ Container campus-file-desk-app-1  Removing
+ Container campus-file-desk-app-1  Removed
+ Container campus-file-desk-db-1  Stopping
+ Container campus-file-desk-db-1  Stopped
+ Container campus-file-desk-db-1  Removing
+ Container campus-file-desk-db-1  Removed
+ Network campus-file-desk_backend  Removing
+ Network campus-file-desk_backend  Removed
+ Network campus-file-desk_backend  Creating
+ Network campus-file-desk_backend  Created
+ Container campus-file-desk-db-1  Creating
+ Container campus-file-desk-db-1  Created
+ Container campus-file-desk-app-1  Creating
+ Container campus-file-desk-app-1  Created
+ Container campus-file-desk-mcp-1  Creating
+ Container campus-file-desk-mcp-1  Created
+ Container campus-file-desk-caddy-1  Creating
+ Container campus-file-desk-caddy-1  Created
+ Container campus-file-desk-db-1  Starting
+ Container campus-file-desk-db-1  Started
+ Container campus-file-desk-db-1  Waiting
+ Container campus-file-desk-db-1  Healthy
+ Container campus-file-desk-app-1  Starting
+ Container campus-file-desk-app-1  Started
+ Container campus-file-desk-app-1  Waiting
+ Container campus-file-desk-app-1  Healthy
+ Container campus-file-desk-mcp-1  Starting
+ Container campus-file-desk-mcp-1  Started
+ Container campus-file-desk-caddy-1  Starting
+ Container campus-file-desk-caddy-1  Started
+[exit code: 0]
+
+### container ids AFTER recreation (must differ)
+$ docker compose ps -q
+bbc7b89e9ee6fae80620e30c29a17566f6db501436df4f5a00bd5258dc2092d1
+1cd63ba22c01f93319dc6dab4353ab2470cbbec9684401fe0483fd6ccd57ab3b
+5a72e400d569518da563acb9dd0f708e3ceb79020007ae0367337f4a9597e40a
+fb02463444e9deac07c49dddd97966aca7f4acfa2ecb77d9f06f039f4d2757ad
+[exit code: 0]
+
+--- verify: record ---
+{"id":"eccc6196-7100-4559-8c08-9ade1575666d","title":"persist-1797700312","description":"persistence test","requester_name":"Test User","requester_email":"test@example.edu","category":"test","status":"open","created_at":"2026-12-19T17:11:52.203279+00:00","updated_at":"2026-12-19T17:11:52.203279+00:00"}RESULT: record survived -> PASS
+--- verify: attachment ---
+HTTP/1.1 200 OK
+date: Sat, 19 Dec 2026 17:12:14 GMT
+server: uvicorn
+RESULT: attachment content survived -> PASS

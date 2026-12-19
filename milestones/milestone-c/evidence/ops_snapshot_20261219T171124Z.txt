@@ -1,0 +1,182 @@
+# ops_snapshot
+# Date (UTC): 2026-12-19T17:11:24Z
+# Host: ip-10-20-1-97.ec2.internal  User: root
+
+### docker compose ps (status + health)
+$ docker compose ps
+NAME                       IMAGE                  COMMAND                  SERVICE   CREATED        STATUS                    PORTS
+campus-file-desk-app-1     campus-file-desk-app   "python -m uvicorn a…"   app       5 hours ago    Up 10 minutes (healthy)   0.0.0.0:8000->8000/tcp, :::8000->8000/tcp
+campus-file-desk-caddy-1   caddy:2-alpine         "caddy run --config …"   caddy     5 hours ago    Up 10 minutes             0.0.0.0:80->80/tcp, :::80->80/tcp, 0.0.0.0:443->443/tcp, :::443->443/tcp, 443/udp, 2019/tcp
+campus-file-desk-db-1      postgres:16-alpine     "docker-entrypoint.s…"   db        16 hours ago   Up 10 minutes (healthy)   5432/tcp
+campus-file-desk-mcp-1     campus-file-desk-mcp   "python server.py"       mcp       5 hours ago    Up 10 minutes (healthy)   8001/tcp
+[exit code: 0]
+
+### docker stats (one sample)
+$ docker stats --no-stream
+CONTAINER ID   NAME                       CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O         PIDS
+ed7324315cbe   campus-file-desk-app-1     0.13%     83.52MiB / 913.1MiB   9.15%     84.7kB / 69.5kB   58.3MB / 0B       6
+d66504ba99c4   campus-file-desk-caddy-1   0.00%     21.7MiB / 913.1MiB    2.38%     3.2kB / 2.54kB    46.9MB / 24.6kB   8
+88daf1e926ba   campus-file-desk-mcp-1     0.12%     65.74MiB / 913.1MiB   7.20%     1.55kB / 0B       43.5MB / 0B       5
+d7e04c702ed0   campus-file-desk-db-1      4.11%     36.32MiB / 913.1MiB   3.98%     71kB / 83.2kB     30.9MB / 741kB    6
+[exit code: 0]
+
+### app health endpoint
+$ curl -s -w \nHTTP %{http_code}\n http://127.0.0.1:8000/health
+{"status":"ok","service":"campusdesk","storage_mode":"local"}
+HTTP 200
+[exit code: 0]
+
+### runtime user inside app container (expect uid 10001, non-root)
+$ docker compose exec -T app id
+uid=10001(app) gid=10001(app) groups=10001(app)
+[exit code: 0]
+
+### ALLOWED PATH app -> db over Compose network
+$ docker compose exec -T app python -c import os,psycopg;c=psycopg.connect(os.environ['DATABASE_URL'].replace('+psycopg',''));print('db reachable:',c.execute('select 1').fetchone())
+db reachable: (1,)
+[exit code: 0]
+
+### published ports (expect only app 8000; none for db)
+$ docker compose ps --format {{.Service}} {{.Ports}}
+app 0.0.0.0:8000->8000/tcp, :::8000->8000/tcp
+caddy 0.0.0.0:80->80/tcp, :::80->80/tcp, 0.0.0.0:443->443/tcp, :::443->443/tcp, 443/udp, 2019/tcp
+db 5432/tcp
+mcp 8001/tcp
+[exit code: 0]
+
+### host listening sockets (expect NO 5432)
+$ bash -c ss -ltn | awk 'NR==1 || /:(22|80|443|5432|8000) /'
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      128          0.0.0.0:22         0.0.0.0:*   
+LISTEN 0      4096         0.0.0.0:80         0.0.0.0:*   
+LISTEN 0      4096         0.0.0.0:443        0.0.0.0:*   
+LISTEN 0      4096         0.0.0.0:8000       0.0.0.0:*   
+LISTEN 0      128             [::]:22            [::]:*   
+LISTEN 0      4096            [::]:80            [::]:*   
+LISTEN 0      4096            [::]:443           [::]:*   
+LISTEN 0      4096            [::]:8000          [::]:*   
+[exit code: 0]
+
+### EBS mount
+$ bash -c findmnt /mnt/campusdesk-data; lsblk -f; df -h /mnt/campusdesk-data
+TARGET               SOURCE       FSTYPE OPTIONS
+/mnt/campusdesk-data /dev/nvme1n1 xfs    rw,relatime,seclabel,inode64,logbufs=8,logbsize=32k,sunit=8,swidth=8,noquota
+NAME          FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+nvme0n1                                                                              
+├─nvme0n1p1   xfs          /     acc957c7-726e-494d-8309-bf4ab914e446    3.1G    61% /
+├─nvme0n1p127                                                                        
+└─nvme0n1p128 vfat   FAT16       DCD9-31C6                               8.7M    13% /boot/efi
+nvme1n1       xfs                30e47a0c-ac8b-4686-a79b-463a316f24e3    7.8G     2% /mnt/campusdesk-data
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1    8.0G  137M  7.9G   2% /mnt/campusdesk-data
+[exit code: 0]
+
+### persistent data directories
+$ bash -c ls -ld /mnt/campusdesk-data/postgres /mnt/campusdesk-data/uploads
+drwx------. 19    70 root  4096 Dec 19 17:00 /mnt/campusdesk-data/postgres
+drwxr-xr-x.  2 10001 10001   76 Dec 16 23:07 /mnt/campusdesk-data/uploads
+[exit code: 0]
+
+### app logs (tail 40)
+$ docker compose logs --no-color --tail=40 app
+app-1  | INFO:     127.0.0.1:58578 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:40526 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:51980 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:56782 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:47466 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:50832 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:60676 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:40478 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:60234 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:42806 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:52620 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:34110 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:46380 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:58848 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:59130 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:44274 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:43508 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:40238 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:53494 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:42408 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:60314 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:38936 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:44472 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:51438 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:37052 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:36004 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:34336 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:35142 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:51916 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:35674 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:57870 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:34790 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:48780 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:42462 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:50574 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:45532 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:42186 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:38664 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     172.18.0.1:49900 - "GET /health HTTP/1.1" 200 OK
+app-1  | INFO:     127.0.0.1:41906 - "GET /health HTTP/1.1" 200 OK
+[exit code: 0]
+
+### db logs (tail 20)
+$ docker compose logs --no-color --tail=20 db
+db-1  | 2026-12-19 13:53:56.224 UTC [26] LOG:  checkpoint starting: time
+db-1  | 2026-12-19 13:53:56.434 UTC [26] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.201 s, sync=0.003 s, total=0.210 s; sync files=3, longest=0.002 s, average=0.001 s; distance=2 kB, estimate=2 kB; lsn=0/19C1D40, redo lsn=0/19C1D08
+db-1  | 2026-12-19 15:58:51.691 UTC [1] LOG:  received fast shutdown request
+db-1  | 2026-12-19 15:58:51.696 UTC [1] LOG:  aborting any active transactions
+db-1  | 2026-12-19 15:58:51.725 UTC [1] LOG:  background worker "logical replication launcher" (PID 31) exited with exit code 1
+db-1  | 2026-12-19 15:58:51.725 UTC [26] LOG:  shutting down
+db-1  | 2026-12-19 15:58:51.735 UTC [26] LOG:  checkpoint starting: shutdown immediate
+db-1  | 2026-12-19 15:58:51.743 UTC [26] LOG:  checkpoint complete: wrote 0 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.018 s; sync files=0, longest=0.000 s, average=0.000 s; distance=0 kB, estimate=2 kB; lsn=0/19C1DF0, redo lsn=0/19C1DF0
+db-1  | 2026-12-19 15:58:51.757 UTC [1] LOG:  database system is shut down
+db-1  | 
+db-1  | PostgreSQL Database directory appears to contain a database; Skipping initialization
+db-1  | 
+db-1  | 2026-12-19 17:00:53.802 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+db-1  | 2026-12-19 17:00:53.804 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+db-1  | 2026-12-19 17:00:53.804 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+db-1  | 2026-12-19 17:00:53.808 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+db-1  | 2026-12-19 17:00:53.817 UTC [28] LOG:  database system was shut down at 2026-12-19 15:58:51 UTC
+db-1  | 2026-12-19 17:00:53.849 UTC [1] LOG:  database system is ready to accept connections
+db-1  | 2026-12-19 17:05:53.835 UTC [26] LOG:  checkpoint starting: time
+db-1  | 2026-12-19 17:05:53.849 UTC [26] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.003 s, total=0.014 s; sync files=2, longest=0.002 s, average=0.002 s; distance=0 kB, estimate=0 kB; lsn=0/19C1ED8, redo lsn=0/19C1EA0
+[exit code: 0]
+
+### EC2 status checks
+$ aws ec2 describe-instance-status --instance-ids i-032dd89cffb60c810 --include-all-instances --query InstanceStatuses[].{State:InstanceState.Name,System:SystemStatus.Status,Instance:InstanceStatus.Status}
+[
+    {
+        "State": "running",
+        "System": "ok",
+        "Instance": "ok"
+    }
+]
+[exit code: 0]
+
+### CloudWatch CPU (may be denied in the lab -> use docker stats above)
+$ aws cloudwatch get-metric-statistics --namespace AWS/EC2 --metric-name CPUUtilization --dimensions Name=InstanceId,Value=i-032dd89cffb60c810 --start-time 2026-12-19T16:41:29Z --end-time 2026-12-19T17:11:29Z --period 300 --statistics Average
+{
+    "Label": "CPUUtilization",
+    "Datapoints": [
+        {
+            "Timestamp": "2026-12-19T16:56:00+00:00",
+            "Average": 3.<ACCOUNT_ID>4694,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": "2026-12-19T17:06:00+00:00",
+            "Average": 5.<ACCOUNT_ID>518,
+            "Unit": "Percent"
+        },
+        {
+            "Timestamp": "2026-12-19T17:01:00+00:00",
+            "Average": 4.<ACCOUNT_ID>031,
+            "Unit": "Percent"
+        }
+    ]
+}
+[exit code: 0]
+
