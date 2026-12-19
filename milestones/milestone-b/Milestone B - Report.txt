@@ -1,0 +1,19 @@
+# Campus File Desk — Milestone B Technical Checkpoint
+
+
+## Required checkpoint wording
+
+Present a working local multi-container system, the initial Dockerfile and Compose file, and evidence of EC2/VPC setup. Demonstrate a small vertical slice: a user request reaches the application and data can be created or retrieved. Identify remaining access restrictions and technical risks.
+
+## Delivered evidence
+
+- `source/phaseb_complete/Dockerfile` and `compose.yaml` provide the FastAPI/PostgreSQL multi-container system.
+- `source/phaseb_complete/phase-a/architecture.mmd` and `architecture.png` document the architecture.
+- `evidence/ec2_live_verification.txt` records the measured CRUD vertical slice and live deployment observations.
+- `evidence/ec2_http_probe.txt` and `ec2_http_probe_after_volume.txt` record HTTP health/public application results.
+- `evidence/aws_configuration.txt` records the measured EC2/VPC identifiers and configuration.
+- `evidence/security_probe_actual.txt` records the access observations and limitations of the external probe environment.
+
+## Remaining risks at checkpoint
+
+The Milestone B package identifies raw Docker image-size/non-root capture as repeatable script output, and independent external blocked-port probing as requiring a network path without TCP interception. Milestone C contains the expanded S3 and EBS operational evidence.

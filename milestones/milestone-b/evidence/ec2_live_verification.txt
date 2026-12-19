@@ -1,0 +1,35 @@
+# Final EC2 live verification record
+# Source: authenticated Learner Lab verification output documented in aws_evidence_notes.txt and Final_Report.md
+
+=== HEALTH ===
+HTTP 200
+{"status":"ok","service":"campusdesk"}
+
+=== CREATE ===
+HTTP 201
+request_id=31c68388-f1aa-462b-bf42-da1a4c30bc66
+
+=== RETRIEVE ===
+HTTP 200
+The created request_id was returned by GET /api/requests.
+
+=== STATUS UPDATE ===
+HTTP 200
+request_id=31c68388-f1aa-462b-bf42-da1a4c30bc66
+status=in_progress
+
+=== ATTACHMENT ===
+Initial attempt: HTTP 500 because the EBS uploads directory ownership did not permit the non-root app user.
+Recovery: corrected ownership of the EBS-backed uploads directory.
+Final attempt: HTTP 201
+attachment_id=26b098f9-2ed0-427a-9bd2-8651d24b441b
+filename=campusdesk-attachment.txt
+storage_mode=local
+
+=== CONTAINER STATUS ===
+app: Up and healthy
+db: Up and healthy
+PostgreSQL: internal Compose port only; no host binding.
+
+=== PERSISTENCE ===
+The created request remained available after docker compose up -d --force-recreate.
